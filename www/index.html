@@ -60,6 +60,19 @@
   .drawer { background:var(--card); width:100%; max-width:500px; border-radius:26px 26px 0 0; padding:18px 20px 36px; animation:slideUp 0.3s cubic-bezier(.18,.9,.38,1); max-height:94vh; overflow-y:auto; }
   @keyframes slideUp { from{transform:translateY(110%);} to{transform:translateY(0);} }
   .drawer-handle { width:42px; height:4px; background:var(--border); border-radius:4px; margin:0 auto 14px; }
+  .mode-tabs{display:flex;gap:8px;margin-bottom:14px}
+  .mode-tabs button{flex:1;height:42px;border-radius:24px;border:2px solid var(--border);background:var(--bg);color:var(--subtext);font-family:inherit;font-size:15px;font-weight:800}
+  .mode-tabs button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  #at-box{display:none;margin-bottom:14px}
+  #at-box.show{display:block}
+  #date-wrap.dim,#wk-row.dim{opacity:.4}
+  #date-wrap.dim input{background:#e0e0e0;color:#9e9e9e}
+  .wk-label{font-size:12px;font-weight:800;color:var(--subtext);margin:4px 0 6px}
+  #wk-row{display:flex;gap:5px}
+  #wk-row button{flex:1;min-width:0;padding:6px 0;border:2px solid #9e9e9e;border-radius:10px;background:#bdbdbd;color:#fff;font-family:inherit;font-size:11px;font-weight:800;line-height:1.25}
+  #wk-row button b{display:block;font-size:17px}
+  #wk-row button.on{background:var(--teal-dark);border-color:var(--teal-dark)}
+  .card-time.small{font-size:40px;padding-top:14px;padding-bottom:10px}
   .drawer-title { font-size:19px; font-weight:800; color:var(--text); text-align:center; margin-bottom:18px; }
 
   /* TIME PICKER */
@@ -154,6 +167,12 @@
   <div class="drawer">
     <div class="drawer-handle"></div>
     <div class="drawer-title" id="drawer-title">新增計時器</div>
+    <div class="mode-tabs"><button id="tab-dur" onclick="setDrawerMode('dur')">倒數時間</button><button id="tab-at" onclick="setDrawerMode('at')">日期／星期</button></div>
+    <div id="at-box">
+      <div class="input-group" id="date-wrap" style="margin-bottom:10px"><label>指定日期</label><input type="date" id="pick-date"></div>
+      <div class="wk-label">每週重複（可複選）</div>
+      <div id="wk-row"></div>
+    </div>
     <div class="time-picker">
       <div class="picker-col"><label>時</label><div class="picker-scroll"><select id="pick-h"></select></div></div>
       <div class="picker-sep">:</div>
@@ -286,6 +305,66 @@ let spRingDuration = 60;
   renderAll();
 })();
 
+/* ── 日期／星期指定倒數 ── */
+const WD='日一二三四五六';
+let dMode='dur', dayMask=0, armHook=()=>{};
+function initWeekRow() {
+  const row=document.getElementById('wk-row');
+  [...WD].forEach((d,i)=>{
+    const b=document.createElement('button'); b.type='button'; b.innerHTML='星期<b>'+d+'</b>';
+    b.onclick=()=>{ dayMask^=1<<i; document.getElementById('pick-date').value=''; paintDays(); };
+    row.appendChild(b);
+  });
+  document.getElementById('pick-date').addEventListener('input',()=>{ dayMask=0; paintDays(); });
+}
+function paintDays() {
+  document.querySelectorAll('#wk-row button').forEach((b,i)=>b.classList.toggle('on',!!(dayMask>>i&1)));
+  const hasDate=!!document.getElementById('pick-date').value;
+  document.getElementById('date-wrap').classList.toggle('dim',dayMask>0);
+  document.getElementById('wk-row').classList.toggle('dim',dayMask===0&&hasDate);
+}
+function setDrawerMode(m) {
+  dMode=m;
+  document.getElementById('tab-dur').classList.toggle('on',m==='dur');
+  document.getElementById('tab-at').classList.toggle('on',m==='at');
+  document.getElementById('at-box').classList.toggle('show',m==='at');
+  paintDays();
+}
+// 下一次結束的時間（毫秒）；日期已過則回傳 null
+function nextEnd(t, after) {
+  if (t.kind==='date') return t.at>after?t.at:null;
+  if (t.kind==='week') {
+    for (let i=0;i<=7;i++) {
+      const d=new Date(after); d.setDate(d.getDate()+i);
+      d.setHours(Math.floor(t.tod/3600),Math.floor(t.tod/60)%60,t.tod%60,0);
+      if (d.getTime()>after && (t.days>>d.getDay()&1)) return d.getTime();
+    }
+  }
+  return null;
+}
+function subText(t) {
+  if (t.kind==='week') return (t.days===127?'每天':'每週'+[...WD].filter((d,i)=>t.days>>i&1).join('、'));
+  if (t.kind==='date') { const d=new Date(t.at); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
+  return '';
+}
+function startRun(t) {                 // 啟動指定時間的倒數
+  const e=nextEnd(t,Date.now()+500); if (!e) return false;
+  t.total=t.remaining=Math.max(1,Math.ceil((e-Date.now())/1000));
+  t.endAt=e; t.running=true; t._announced={};
+  return true;
+}
+function paintTime(t) {
+  const el=document.getElementById('time-'+t.id); if (!el) return;
+  let txt, small=false;
+  if (t.running && t.remaining>=86400) { txt=Math.floor(t.remaining/86400)+'天 '+fmt(t.remaining%86400); small=true; }
+  else if (!t.running && t.kind==='date') { const d=new Date(t.at); txt=(d.getMonth()+1)+'/'+d.getDate()+' '+fmt(t.tod); small=true; }
+  else if (!t.running && t.kind==='week') txt=fmt(t.tod);
+  else txt=fmt(t.remaining);
+  el.textContent=txt; el.classList.toggle('small',small);
+}
+const alarmText=t=>t.kind&&t.kind!=='dur'?new Date().toLocaleTimeString('zh-TW',{hour12:false}):fmt(t.total);
+initWeekRow();
+
 /* ── DRAWER SOUND LIST ── */
 function buildSoundList() {
   const list = document.getElementById('sound-list');
@@ -339,9 +418,14 @@ function openDrawer(id) {
   document.getElementById('drawer-title').textContent = id?'編輯計時器':'新增計時器';
   if (id) {
     const t=timers.find(x=>x.id===id);
-    document.getElementById('pick-h').value = Math.floor(t.total/3600);
-    document.getElementById('pick-m').value = Math.floor((t.total%3600)/60);
-    document.getElementById('pick-s').value = t.total%60;
+    const tt=t.kind&&t.kind!=='dur'?t.tod:t.total;
+    document.getElementById('pick-h').value = Math.floor(tt/3600);
+    document.getElementById('pick-m').value = Math.floor((tt%3600)/60);
+    document.getElementById('pick-s').value = tt%60;
+    dayMask=t.kind==='week'?t.days:0;
+    const dt=t.kind==='date'?new Date(t.at):null;
+    document.getElementById('pick-date').value=dt?dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate()):'';
+    setDrawerMode(t.kind&&t.kind!=='dur'?'at':'dur');
     document.getElementById('timer-label').value = t.label;
     selSound = t.sound||SOUNDS[0].id;
     if (t.sound==='custom'&&t.customAudio) uploadedAudio=t.customAudio;
@@ -350,6 +434,7 @@ function openDrawer(id) {
     document.getElementById('pick-m').value=0;
     document.getElementById('pick-s').value=1;
     document.getElementById('timer-label').value='';
+    dayMask=0; document.getElementById('pick-date').value=''; setDrawerMode('dur');
   }
   buildSoundList();
   document.getElementById('drawer-overlay').classList.add('open');
@@ -361,14 +446,26 @@ function saveTimer() {
   const h=+document.getElementById('pick-h').value;
   const m=+document.getElementById('pick-m').value;
   const s=+document.getElementById('pick-s').value;
-  const total=h*3600+m*60+s;
-  if (total<1) { alert('請至少設定 1 秒'); return; }
+  let total=h*3600+m*60+s;
+  let extra={kind:'dur',at:null,days:0,tod:0};
+  if (dMode==='dur') {
+    if (total<1) { alert('請至少設定 1 秒'); return; }
+  } else {
+    const tod=total, dv=document.getElementById('pick-date').value;
+    if (dayMask) extra={kind:'week',at:null,days:dayMask,tod};
+    else if (dv) {
+      const [Y,Mo,D]=dv.split('-').map(Number);
+      extra={kind:'date',at:new Date(Y,Mo-1,D,h,m,s).getTime(),days:0,tod};
+      if (extra.at<=Date.now()+1000) { alert('指定的日期時間已過'); return; }
+    } else { alert('請選擇日期，或至少選一個星期'); return; }
+    total=Math.max(1,Math.ceil((nextEnd(extra,Date.now())-Date.now())/1000));
+  }
   const label=document.getElementById('timer-label').value.trim()||'計時器標籤';
   if (editingId) {
     const t=timers.find(x=>x.id===editingId);
-    Object.assign(t,{total,remaining:total,label,running:false,sound:selSound,customAudio:selSound==='custom'?uploadedAudio:null});
+    Object.assign(t,extra,{total,remaining:total,label,running:false,sound:selSound,customAudio:selSound==='custom'?uploadedAudio:null});
   } else {
-    timers.push({id:Date.now(),label,total,remaining:total,running:false,sound:selSound,ringDuration:60,customAudio:selSound==='custom'?uploadedAudio:null});
+    timers.push(Object.assign({id:Date.now(),label,total,remaining:total,running:false,sound:selSound,ringDuration:60,customAudio:selSound==='custom'?uploadedAudio:null},extra));
   }
   save(); renderAll(); syncKeepAlive(); closeDrawer();
 }
@@ -390,24 +487,26 @@ function renderAll() {
     card.id='card-'+t.id;
     card.innerHTML=`
       <div class="card-header">
-        <div class="card-label">${t.label}</div>
+        <div class="card-label">${t.label}${t.kind&&t.kind!=='dur'?' · '+subText(t):''}</div>
         <div class="card-actions">
           <button class="icon-btn" onclick="openDrawer(${t.id})">✏️</button>
           <button class="icon-btn" onclick="openSoundPage(${t.id})">🎵</button>
           <button class="icon-btn del" onclick="delTimer(${t.id})">🗑️</button>
         </div>
       </div>
-      <div class="card-time" id="time-${t.id}">${fmt(t.remaining)}</div>
+      <div class="card-time" id="time-${t.id}"></div>
       <div class="progress-bar-wrap"><div class="progress-bar" id="bar-${t.id}" style="width:${pct(t)}%"></div></div>
       <div class="card-footer" id="foot-${t.id}">${footerHTML(t)}</div>`;
     list.appendChild(card);
+    paintTime(t);
   });
 }
 
 function footerHTML(t) {
-  const lbl=t.running?'暫停':(t.remaining<t.total?'繼續':'開始');
+  const sched=t.kind&&t.kind!=='dur';
+  const lbl=t.running?(sched?'取消':'暫停'):(!sched&&t.remaining<t.total?'繼續':'開始');
   const cls=t.running?'pause':'';
-  const rst=(t.remaining<t.total&&!t.running)?`<button class="btn-main reset" onclick="resetTimer(${t.id})">重設</button>`:'';
+  const rst=(!sched&&t.remaining<t.total&&!t.running)?`<button class="btn-main reset" onclick="resetTimer(${t.id})">重設</button>`:'';
   return `<button class="btn-main ${cls}" onclick="toggleTimer(${t.id})">${lbl}</button>${rst}`;
 }
 
@@ -417,7 +516,7 @@ function refreshCard(t) {
   const footEl=document.getElementById('foot-'+t.id);
   const card=document.getElementById('card-'+t.id);
   if (!timeEl) return;
-  timeEl.textContent=fmt(t.remaining);
+  paintTime(t);
   barEl.style.width=pct(t)+'%';
   footEl.innerHTML=footerHTML(t);
   card.className='timer-card'+(t.running?' running':'');
@@ -454,9 +553,13 @@ window.addEventListener('click', ()=>{ window.speechSynthesis && window.speechSy
 function toggleTimer(id) {
   const t=timers.find(x=>x.id===id); if(!t) return;
   if (t.remaining<=0) { resetTimer(id); return; }
+  const sched=t.kind&&t.kind!=='dur';
   if (t.running) {
-    t.remaining=Math.max(1,Math.ceil((t.endAt-Date.now())/1000));
-    t.running=false;
+    if (sched) { t.running=false; t.remaining=t.total; t._announced={}; }   // 指定時間：取消
+    else t.remaining=Math.max(1,Math.ceil((t.endAt-Date.now())/1000)), t.running=false;
+  } else if (sched) {
+    if (!startRun(t)) { alert('指定的日期時間已過，請編輯後再開始'); return; }
+    armHook(t);
   } else {
     if (!t._announced) t._announced={};
     t.endAt=Date.now()+t.remaining*1000;
@@ -675,7 +778,7 @@ function spHandleFile(ev) {
 function triggerAlarm(t) {
   ringing.add(t.id);
   document.getElementById('alarm-label').textContent=t.label;
-  document.getElementById('alarm-time').textContent=fmt(t.total);
+  document.getElementById('alarm-time').textContent=alarmText(t);
   document.getElementById('alarm-overlay').classList.add('open');
   if (navigator.vibrate) navigator.vibrate([600,300,600,300,600,300,600]);
   const card=document.getElementById('card-'+t.id);
@@ -697,7 +800,7 @@ function stopAlarm() {
   if (navigator.vibrate) navigator.vibrate(0);
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   // 響完的計時器恢復原設定時間，按鈕顯示「開始」
-  timers.forEach(t=>{ if (ringing.has(t.id)&&!t.running) t.remaining=t.total; });
+  timers.forEach(t=>{ if (ringing.has(t.id)&&!t.running) { if (t.kind==='week') { if (startRun(t)) armHook(t); } else t.remaining=t.total; } });
   ringing.clear();
   save(); renderAll(); syncKeepAlive();
 }
@@ -828,6 +931,7 @@ function save() {
   localStorage.setItem('timers_v2',JSON.stringify(timers.map(t=>({
     id:t.id,label:t.label,total:t.total,remaining:t.remaining,running:t.running,
     sound:t.sound,ringDuration:t.ringDuration||60,endAt:t.endAt,
+    kind:t.kind||'dur',at:t.at||null,days:t.days||0,tod:t.tod||0,
     customAudio:t.customAudio?{id:t.customAudio.id,name:t.customAudio.name}:null,
   }))));
 }
@@ -867,11 +971,12 @@ if (!window.Capacitor && 'serviceWorker' in navigator && location.protocol.start
         URL.revokeObjectURL(url); voice=true;
       }
     }
-    await PA.schedule({id:String(t.id),end:String(t.endAt),label:t.label,sound,file,seconds:t.ringDuration||60,voice});
+    await PA.schedule({id:String(t.id),end:String(t.endAt),label:t.label,sound,file,seconds:t.ringDuration||60,voice,days:t.kind==='week'?t.days:0});
     say('✅ 系統鬧鐘已設定：'+new Date(t.endAt).toLocaleTimeString('zh-TW',{hour12:false}));
   });
   const disarm = id => run(()=>PA.cancel({id:String(id)}));
   const find = id => timers.find(x=>x.id===id);
+  armHook = arm;
   const rearm = () => timers.filter(t=>t.running).forEach(arm);
 
   // 聲音全部由原生服務播放
@@ -898,10 +1003,11 @@ if (!window.Capacitor && 'serviceWorker' in navigator && location.protocol.start
       if (st.ringing.includes(key)) {          // 原生服務正在響：只顯示停止畫面
         nativeRing=true; ringing.add(t.id); alarmStopAt=Infinity;
         document.getElementById('alarm-label').textContent=t.label;
-        document.getElementById('alarm-time').textContent=fmt(t.total);
+        document.getElementById('alarm-time').textContent=alarmText(t);
         document.getElementById('alarm-overlay').classList.add('open');
       } else if (st.fired.includes(key)) {     // 已在鎖定畫面停止過
-        t.remaining=t.total; save(); renderAll();
+        if (t.kind==='week') { if (startRun(t)) arm(t); } else t.remaining=t.total;
+        save(); renderAll();
       } else oTrigger(t);                      // 原生沒有響：網頁備援
     }).catch(()=>oTrigger(t));
   };
