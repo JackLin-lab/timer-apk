@@ -86,40 +86,54 @@ jobs:
           @CapacitorPlugin(name = "TimerAlarm")
           public class AlarmPlugin extends Plugin {
 
-              // 以 data 區分不同計時器的鬧鐘
+              static Intent base(Context ctx, String id) {
+                  return new Intent(ctx, AlarmService.class).setData(Uri.parse("timer://" + id));
+              }
+
+              static PendingIntent pending(Context ctx, Intent i) {
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  return Build.VERSION.SDK_INT >= 26
+                          ? PendingIntent.getForegroundService(ctx, 1, i, flags)
+                          : PendingIntent.getService(ctx, 1, i, flags);
+              }
+
               private Intent base(String id) {
-                  return new Intent(getContext(), AlarmService.class).setData(Uri.parse("timer://" + id));
+                  return base(getContext(), id);
               }
 
               private PendingIntent pending(Intent i) {
-                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-                  return Build.VERSION.SDK_INT >= 26
-                          ? PendingIntent.getForegroundService(getContext(), 1, i, flags)
-                          : PendingIntent.getService(getContext(), 1, i, flags);
+                  return pending(getContext(), i);
               }
 
               private AlarmManager alarms() {
                   return (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
               }
 
+              static void set(Context ctx, String id, long end, String label, String sound, String file,
+                              int seconds, boolean voice, int days) {
+                  Intent i = base(ctx, id);
+                  i.putExtra("id", id);
+                  i.putExtra("end", end);
+                  i.putExtra("label", label);
+                  i.putExtra("sound", sound);
+                  i.putExtra("file", file);
+                  i.putExtra("seconds", seconds);
+                  i.putExtra("voice", voice);
+                  i.putExtra("days", days);
+                  PendingIntent show = PendingIntent.getActivity(ctx, 2,
+                          new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+                  long at = Math.max(System.currentTimeMillis(), end - (voice ? 10000 : 3000));
+                  ((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE))
+                          .setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pending(ctx, i));
+              }
+
               @PluginMethod
               public void schedule(PluginCall call) {
                   try {
-                      String id = call.getString("id");
-                      long end = Long.parseLong(call.getString("end"));
-                      boolean voice = call.getBoolean("voice", false);
-                      Intent i = base(id);
-                      i.putExtra("id", id);
-                      i.putExtra("end", end);
-                      i.putExtra("label", call.getString("label", "計時器"));
-                      i.putExtra("sound", call.getString("sound", "bell"));
-                      i.putExtra("file", call.getString("file", ""));
-                      i.putExtra("seconds", call.getInt("seconds", 60).intValue());
-                      i.putExtra("voice", voice);
-                      PendingIntent show = PendingIntent.getActivity(getContext(), 2,
-                              new Intent(getContext(), MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-                      long at = Math.max(System.currentTimeMillis(), end - (voice ? 10000 : 3000));
-                      alarms().setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pending(i));
+                      set(getContext(), call.getString("id"), Long.parseLong(call.getString("end")),
+                              call.getString("label", "計時器"), call.getString("sound", "bell"),
+                              call.getString("file", ""), call.getInt("seconds", 60).intValue(),
+                              call.getBoolean("voice", false), call.getInt("days", 0).intValue());
                       call.resolve();
                   } catch (Exception e) {
                       call.reject(String.valueOf(e.getMessage()));
@@ -191,6 +205,7 @@ jobs:
           import android.os.Vibrator;
           import androidx.core.app.NotificationCompat;
           import java.io.File;
+          import java.util.Calendar;
           import java.util.HashSet;
           import java.util.Set;
           import java.util.concurrent.ConcurrentHashMap;
@@ -258,6 +273,17 @@ jobs:
                   long window = voice ? 10000 : 3000;
                   long lead = Math.min(window, Math.max(0, a.end - now));
                   stopAt = Math.max(stopAt, now + lead + seconds * 1000L);
+
+                  // 每週重複：響鈴時就先排好下一次，不必開啟 App
+                  int days = intent.getIntExtra("days", 0);
+                  if ((days & 127) != 0) {
+                      Calendar c = Calendar.getInstance();
+                      c.setTimeInMillis(a.end);
+                      do {
+                          c.add(Calendar.DAY_OF_MONTH, 1);
+                      } while ((days & (1 << (c.get(Calendar.DAY_OF_WEEK) - 1))) == 0);
+                      AlarmPlugin.set(this, id, c.getTimeInMillis(), a.label, sound, file, seconds, voice, days);
+                  }
 
                   handler.removeCallbacksAndMessages(null);
                   releasePlayer();
