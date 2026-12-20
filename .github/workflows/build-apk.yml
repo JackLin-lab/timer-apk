@@ -86,32 +86,25 @@ jobs:
           @CapacitorPlugin(name = "TimerAlarm")
           public class AlarmPlugin extends Plugin {
 
-              static Intent base(Context ctx, String id) {
-                  return new Intent(ctx, AlarmService.class).setData(Uri.parse("timer://" + id));
-              }
-
-              static PendingIntent pending(Context ctx, Intent i) {
-                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-                  return Build.VERSION.SDK_INT >= 26
-                          ? PendingIntent.getForegroundService(ctx, 1, i, flags)
-                          : PendingIntent.getService(ctx, 1, i, flags);
-              }
-
+              // 以 data 區分不同計時器的鬧鐘
               private Intent base(String id) {
-                  return base(getContext(), id);
+                  return new Intent(getContext(), AlarmService.class).setData(Uri.parse("timer://" + id));
               }
 
               private PendingIntent pending(Intent i) {
-                  return pending(getContext(), i);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  return Build.VERSION.SDK_INT >= 26
+                          ? PendingIntent.getForegroundService(getContext(), 1, i, flags)
+                          : PendingIntent.getService(getContext(), 1, i, flags);
               }
 
               private AlarmManager alarms() {
                   return (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
               }
 
-              static void set(Context ctx, String id, long end, String label, String sound, String file,
-                              int seconds, boolean voice, int days) {
-                  Intent i = base(ctx, id);
+              static void setAlarm(Context ctx, String id, long end, String label, String sound, String file,
+                                   int seconds, boolean voice, int days, int dur) {
+                  Intent i = new Intent(ctx, AlarmService.class).setData(Uri.parse("timer://" + id));
                   i.putExtra("id", id);
                   i.putExtra("end", end);
                   i.putExtra("label", label);
@@ -120,20 +113,25 @@ jobs:
                   i.putExtra("seconds", seconds);
                   i.putExtra("voice", voice);
                   i.putExtra("days", days);
+                  i.putExtra("dur", dur);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  PendingIntent pi = Build.VERSION.SDK_INT >= 26
+                          ? PendingIntent.getForegroundService(ctx, 1, i, flags)
+                          : PendingIntent.getService(ctx, 1, i, flags);
                   PendingIntent show = PendingIntent.getActivity(ctx, 2,
                           new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
                   long at = Math.max(System.currentTimeMillis(), end - (voice ? 10000 : 3000));
                   ((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE))
-                          .setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pending(ctx, i));
+                          .setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pi);
               }
 
               @PluginMethod
               public void schedule(PluginCall call) {
                   try {
-                      set(getContext(), call.getString("id"), Long.parseLong(call.getString("end")),
-                              call.getString("label", "計時器"), call.getString("sound", "bell"),
-                              call.getString("file", ""), call.getInt("seconds", 60).intValue(),
-                              call.getBoolean("voice", false), call.getInt("days", 0).intValue());
+                      setAlarm(getContext(), call.getString("id"), Long.parseLong(call.getString("end")),
+                              call.getString("label", "計時器"), call.getString("sound", "bell"), call.getString("file", ""),
+                              call.getInt("seconds", 60).intValue(), call.getBoolean("voice", false),
+                              call.getInt("days", 0).intValue(), call.getInt("dur", 0).intValue());
                       call.resolve();
                   } catch (Exception e) {
                       call.reject(String.valueOf(e.getMessage()));
@@ -179,6 +177,10 @@ jobs:
                   JSObject r = new JSObject();
                   r.put("ringing", ringing);
                   r.put("fired", fired);
+                  JSObject restarts = new JSObject();
+                  for (java.util.Map.Entry<String, Long> e : AlarmService.restarts(getContext()).entrySet())
+                      restarts.put(e.getKey(), e.getValue());
+                  r.put("restarts", restarts);
                   call.resolve(r);
               }
           }
@@ -205,7 +207,6 @@ jobs:
           import android.os.Vibrator;
           import androidx.core.app.NotificationCompat;
           import java.io.File;
-          import java.util.Calendar;
           import java.util.HashSet;
           import java.util.Set;
           import java.util.concurrent.ConcurrentHashMap;
@@ -213,7 +214,13 @@ jobs:
           public class AlarmService extends Service {
               static class Alarm {
                   String key;
+                  String id;
                   String label;
+                  String sound;
+                  String file;
+                  int seconds;
+                  boolean voice;
+                  int dur;
                   long end;
               }
 
@@ -238,6 +245,23 @@ jobs:
                   getSharedPreferences("alarm", MODE_PRIVATE).edit().putStringSet("fired", s).apply();
               }
 
+              /** 在鎖定畫面或通知按了「重新啟動」的紀錄：舊 key -> 新結束時間 */
+              static java.util.Map<String, Long> restarts(Context c) {
+                  java.util.Map<String, Long> m = new java.util.HashMap<>();
+                  for (String e : c.getSharedPreferences("alarm", MODE_PRIVATE).getStringSet("restarts", new HashSet<>())) {
+                      int i = e.lastIndexOf('|');
+                      if (i > 0) m.put(e.substring(0, i), Long.parseLong(e.substring(i + 1)));
+                  }
+                  return m;
+              }
+
+              private void recordRestart(String key, long newEnd) {
+                  Set<String> s = new HashSet<>(getSharedPreferences("alarm", MODE_PRIVATE).getStringSet("restarts", new HashSet<>()));
+                  if (s.size() > 50) s.clear();
+                  s.add(key + "|" + newEnd);
+                  getSharedPreferences("alarm", MODE_PRIVATE).edit().putStringSet("restarts", s).apply();
+              }
+
               @Override
               public IBinder onBind(Intent intent) {
                   return null;
@@ -246,6 +270,18 @@ jobs:
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
                   if (intent == null || "stop".equals(intent.getAction())) {
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  if ("restart".equals(intent.getAction())) {
+                      long now0 = System.currentTimeMillis();
+                      for (Alarm x : active.values()) {
+                          if (x.dur > 0) {
+                              long ne = now0 + x.dur * 1000L;
+                              recordRestart(x.key, ne);
+                              AlarmPlugin.setAlarm(this, x.id, ne, x.label, x.sound, x.file, x.seconds, x.voice, 0, x.dur);
+                          }
+                      }
                       stopSelf();
                       return START_NOT_STICKY;
                   }
@@ -260,30 +296,35 @@ jobs:
                   a.end = intent.getLongExtra("end", 0);
                   a.label = intent.getStringExtra("label");
                   a.key = id + ":" + a.end;
+                  a.id = id;
+                  a.sound = intent.getStringExtra("sound");
+                  a.file = intent.getStringExtra("file");
+                  a.voice = intent.getBooleanExtra("voice", false);
+                  a.seconds = intent.getIntExtra("seconds", 60);
+                  a.dur = intent.getIntExtra("dur", 0);
                   active.put(id, a);
                   latest = a;
                   markFired(a.key);
-                  showNotification(a.label);
+                  showNotification(a.label, a.dur > 0);
 
                   final String sound = intent.getStringExtra("sound");
                   final String file = intent.getStringExtra("file");
                   boolean voice = intent.getBooleanExtra("voice", false);
                   int seconds = Math.min(1800, Math.max(1, intent.getIntExtra("seconds", 60)));
                   long now = System.currentTimeMillis();
-                  long window = voice ? 10000 : 3000;
-                  long lead = Math.min(window, Math.max(0, a.end - now));
-                  stopAt = Math.max(stopAt, now + lead + seconds * 1000L);
 
                   // 每週重複：響鈴時就先排好下一次，不必開啟 App
                   int days = intent.getIntExtra("days", 0);
                   if ((days & 127) != 0) {
-                      Calendar c = Calendar.getInstance();
-                      c.setTimeInMillis(a.end);
+                      long next = a.end;
                       do {
-                          c.add(Calendar.DAY_OF_MONTH, 1);
-                      } while ((days & (1 << (c.get(Calendar.DAY_OF_WEEK) - 1))) == 0);
-                      AlarmPlugin.set(this, id, c.getTimeInMillis(), a.label, sound, file, seconds, voice, days);
+                          next += 86400000L;
+                      } while ((days & (1 << (int) (((next + 28800000L) / 86400000L + 4) % 7))) == 0);
+                      AlarmPlugin.setAlarm(this, id, next, a.label, sound, file == null ? "" : file, seconds, voice, days, 0);
                   }
+                  long window = voice ? 10000 : 3000;
+                  long lead = Math.min(window, Math.max(0, a.end - now));
+                  stopAt = Math.max(stopAt, now + lead + seconds * 1000L);
 
                   handler.removeCallbacksAndMessages(null);
                   releasePlayer();
@@ -343,7 +384,7 @@ jobs:
                   if (v != null) v.vibrate(new long[] { 0, 600, 400 }, 0);
               }
 
-              private void showNotification(String label) {
+              private void showNotification(String label, boolean canRestart) {
                   if (Build.VERSION.SDK_INT >= 26) {
                       NotificationChannel ch = new NotificationChannel(CHANNEL, "計時器鬧鐘", NotificationManager.IMPORTANCE_HIGH);
                       ch.setSound(null, null);
@@ -356,7 +397,9 @@ jobs:
                           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                   PendingIntent stop = PendingIntent.getService(this, 4,
                           new Intent(this, AlarmService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
-                  Notification n = new NotificationCompat.Builder(this, CHANNEL)
+                  PendingIntent restart = PendingIntent.getService(this, 6,
+                          new Intent(this, AlarmService.class).setAction("restart"), PendingIntent.FLAG_IMMUTABLE);
+                  NotificationCompat.Builder nb = new NotificationCompat.Builder(this, CHANNEL)
                           .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                           .setContentTitle("⏰ " + label)
                           .setContentText("計時結束，點「停止」關閉鈴聲")
@@ -366,8 +409,9 @@ jobs:
                           .setContentIntent(open)
                           .setFullScreenIntent(full, true)
                           .addAction(0, "停止", stop)
-                          .setOngoing(true)
-                          .build();
+                          .setOngoing(true);
+                  if (canRestart) nb.addAction(0, "重新啟動", restart);
+                  Notification n = nb.build();
                   if (Build.VERSION.SDK_INT >= 29) {
                       startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
                   } else {
@@ -405,6 +449,7 @@ jobs:
           import android.os.Handler;
           import android.os.Looper;
           import android.view.Gravity;
+          import android.view.View;
           import android.view.WindowManager;
           import android.widget.Button;
           import android.widget.LinearLayout;
@@ -414,6 +459,7 @@ jobs:
           public class AlarmActivity extends Activity {
               private final Handler handler = new Handler(Looper.getMainLooper());
               private TextView title;
+              private Button restart;
 
               private final Runnable update = new Runnable() {
                   @Override
@@ -423,6 +469,7 @@ jobs:
                           finish();
                           return;
                       }
+                      restart.setVisibility(a.dur > 0 ? View.VISIBLE : View.GONE);
                       long left = a.end - System.currentTimeMillis();
                       title.setText(a.label + "\n" + (left > 0 ? String.valueOf((left + 999) / 1000) : "時間到！"));
                       handler.postDelayed(this, 200);
@@ -455,17 +502,32 @@ jobs:
 
                   Button stop = new Button(this);
                   stop.setText("停止");
-                  stop.setTextSize(34);
+                  stop.setTextSize(26);
                   stop.setTextColor(Color.rgb(198, 40, 40));
                   stop.setBackgroundColor(Color.WHITE);
                   stop.setOnClickListener(v -> {
                       startService(new Intent(this, AlarmService.class).setAction("stop"));
                       finish();
                   });
+                  restart = new Button(this);
+                  restart.setText("重新啟動");
+                  restart.setTextSize(22);
+                  restart.setTextColor(Color.WHITE);
+                  restart.setBackgroundColor(Color.rgb(0, 105, 92));
+                  restart.setOnClickListener(v -> {
+                      startService(new Intent(this, AlarmService.class).setAction("restart"));
+                      finish();
+                  });
+                  LinearLayout row = new LinearLayout(this);
+                  row.setOrientation(LinearLayout.HORIZONTAL);
+                  row.addView(stop, new LinearLayout.LayoutParams(0, 260, 1f));
+                  LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, 260, 1f);
+                  rp.leftMargin = 24;
+                  row.addView(restart, rp);
                   LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT, 260);
+                          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                   lp.topMargin = 140;
-                  box.addView(stop, lp);
+                  box.addView(row, lp);
                   setContentView(box);
               }
 
