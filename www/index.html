@@ -16,9 +16,27 @@
     --subtext:#757575; --border:#E0E0E0; --danger:#EF5350;
     --shadow:0 2px 8px rgba(0,0,0,0.09);
   }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   body { font-family:'Nunito',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
 
+  /* TARGET MODE */
+  .mode-tabs { display:flex; gap:8px; margin-bottom:8px; }
+  .mode-tabs button { flex:1; height:36px; border-radius:22px; border:2px solid var(--border); background:#fff; color:var(--subtext); font-family:'Nunito',sans-serif; font-size:14px; font-weight:800; }
+  .mode-tabs button.on { background:var(--teal); border-color:var(--teal); color:#fff; }
+  #target-box { display:none; margin-bottom:8px; }
+  #target-box.show { display:block; }
+  .date-row { display:flex; gap:8px; margin-bottom:6px; transition:opacity .2s; }
+  .date-row label { flex:1; font-size:11px; font-weight:800; color:var(--subtext); text-align:center; }
+  .date-row select { width:100%; height:38px; margin-top:2px; border-radius:12px; border:2px solid var(--teal); background:var(--teal-light); color:var(--teal-dark); font-family:'Share Tech Mono',monospace; font-size:18px; text-align:center; -webkit-appearance:none; }
+  .date-row.dim label { color:#bdbdbd; }
+  .date-row.dim select { background:#eee; border-color:#ccc; color:#aaa; }
+  .week-row { display:flex; gap:5px; transition:opacity .2s; }
+  .week-row button { flex:1; min-width:0; padding:6px 0; border:2px solid #9e9e9e; border-radius:10px; background:#bdbdbd; color:#fff; font-family:'Nunito',sans-serif; font-size:11px; font-weight:800; line-height:1.25; }
+  .week-row button b { display:block; font-size:17px; }
+  .week-row button.on { background:var(--teal-dark); border-color:#00695c; }
+  .week-row.dim { opacity:.4; }
+  .sched-note { font-size:12px; color:var(--subtext); text-align:center; margin-top:8px; }
   /* TIMER LIST */
   #timer-list { padding:14px 12px 100px; display:flex; flex-direction:column; gap:12px; }
   .timer-card { background:var(--card); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; transition:box-shadow 0.2s; }
@@ -57,31 +75,18 @@
   /* DRAWER */
   .drawer-overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,0.42); align-items:flex-end; justify-content:center; }
   .drawer-overlay.open { display:flex; }
-  .drawer { background:var(--card); width:100%; max-width:500px; border-radius:26px 26px 0 0; padding:18px 20px 36px; animation:slideUp 0.3s cubic-bezier(.18,.9,.38,1); max-height:94vh; overflow-y:auto; }
+  .drawer { background:var(--card); width:100%; max-width:500px; border-radius:26px 26px 0 0; padding:10px 16px 16px; animation:slideUp 0.3s cubic-bezier(.18,.9,.38,1); max-height:100vh; overflow-y:auto; }
   @keyframes slideUp { from{transform:translateY(110%);} to{transform:translateY(0);} }
-  .drawer-handle { width:42px; height:4px; background:var(--border); border-radius:4px; margin:0 auto 14px; }
-  .mode-tabs{display:flex;gap:8px;margin-bottom:14px}
-  .mode-tabs button{flex:1;height:42px;border-radius:24px;border:2px solid var(--border);background:var(--bg);color:var(--subtext);font-family:inherit;font-size:15px;font-weight:800}
-  .mode-tabs button.on{background:var(--teal);border-color:var(--teal);color:#fff}
-  #at-box{display:none;margin-bottom:14px}
-  #at-box.show{display:block}
-  #date-wrap.dim,#wk-row.dim{opacity:.4}
-  #date-wrap.dim input{background:#e0e0e0;color:#9e9e9e}
-  .wk-label{font-size:12px;font-weight:800;color:var(--subtext);margin:4px 0 6px}
-  #wk-row{display:flex;gap:5px}
-  #wk-row button{flex:1;min-width:0;padding:6px 0;border:2px solid #9e9e9e;border-radius:10px;background:#bdbdbd;color:#fff;font-family:inherit;font-size:11px;font-weight:800;line-height:1.25}
-  #wk-row button b{display:block;font-size:17px}
-  #wk-row button.on{background:var(--teal-dark);border-color:var(--teal-dark)}
-  .card-time.small{font-size:40px;padding-top:14px;padding-bottom:10px}
-  .drawer-title { font-size:19px; font-weight:800; color:var(--text); text-align:center; margin-bottom:18px; }
+  .drawer-handle { width:42px; height:4px; background:var(--border); border-radius:4px; margin:0 auto 6px; }
+  .drawer-title { font-size:17px; font-weight:800; color:var(--text); text-align:center; margin-bottom:8px; }
 
   /* TIME PICKER */
-  .time-picker { display:flex; align-items:center; justify-content:center; gap:2px; margin-bottom:22px; }
-  .picker-col { display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .time-picker { display:flex; align-items:center; justify-content:center; gap:2px; margin-bottom:10px; }
+  .picker-col { display:flex; flex-direction:column; align-items:center; gap:3px; }
   .picker-col label { font-size:11px; font-weight:800; color:var(--subtext); letter-spacing:1px; text-transform:uppercase; }
-  .picker-scroll { width:80px; height:130px; border-radius:14px; background:var(--teal-light); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .picker-scroll { width:80px; height:65px; border-radius:14px; background:var(--teal-light); display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .picker-scroll select { border:none; background:none; outline:none; font-family:'Share Tech Mono',monospace; font-size:34px; color:var(--teal-dark); width:100%; height:100%; text-align:center; -webkit-appearance:none; cursor:pointer; padding:0; }
-  .picker-sep { font-family:'Share Tech Mono',monospace; font-size:42px; color:#aaa; padding-bottom:22px; font-weight:300; }
+  .picker-sep { font-family:'Share Tech Mono',monospace; font-size:34px; color:#aaa; padding-bottom:0; font-weight:300; }
 
   /* INPUTS */
   .input-group { margin-bottom:14px; }
@@ -91,21 +96,23 @@
 
   /* SOUND LIST (drawer) */
   .section-label { font-size:12px; font-weight:800; color:var(--subtext); margin-bottom:8px; letter-spacing:0.5px; }
-  .sound-list { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
-  .sound-item { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:13px; border:2px solid var(--border); background:var(--bg); cursor:pointer; transition:border-color 0.18s,background 0.18s; }
+  .sound-list { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+  .sound-item { display:flex; align-items:center; gap:6px; padding:7px 8px; border-radius:12px; min-width:0; border:2px solid var(--border); background:var(--bg); cursor:pointer; transition:border-color 0.18s,background 0.18s; }
   .sound-item.selected { border-color:var(--teal); background:var(--teal-light); }
-  .sound-icon { font-size:22px; }
-  .sound-name { font-size:14px; font-weight:600; color:var(--text); flex:1; }
-  .preview-btn { width:34px; height:34px; border-radius:50%; background:var(--teal); border:none; color:#fff; font-size:14px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .sound-icon { font-size:20px; }
+  .sound-item.upload { border-style:dashed; border-color:var(--teal); background:var(--teal-light); color:var(--teal-dark); }
+  .sound-item.upload.selected { border-style:solid; }
+  .sound-name { font-size:13px; font-weight:700; color:var(--text); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .preview-btn { width:28px; height:28px; border-radius:50%; background:var(--teal); border:none; color:#fff; font-size:11px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
   .preview-btn:active { background:var(--teal-dark); }
   .upload-area { border:2px dashed var(--teal); border-radius:13px; padding:16px; text-align:center; cursor:pointer; color:var(--teal); font-weight:700; font-size:14px; background:var(--teal-light); margin-bottom:10px; }
   .upload-area:active { background:#B2DFDB; }
   #file-input { display:none; }
   #uploaded-name { font-size:12px; color:var(--subtext); margin-bottom:10px; display:none; }
   .sys-note { font-size:12px; color:var(--subtext); background:#FFF9C4; border-radius:10px; padding:10px 12px; margin-bottom:14px; line-height:1.5; }
-  .drawer-actions { display:flex; gap:10px; margin-top:6px; }
-  .btn-cancel { flex:1; height:48px; border-radius:28px; background:var(--bg); color:var(--subtext); border:2px solid var(--border); font-family:'Nunito',sans-serif; font-size:15px; font-weight:700; cursor:pointer; }
-  .btn-save { flex:2; height:48px; border-radius:28px; background:var(--teal); color:#fff; border:none; font-family:'Nunito',sans-serif; font-size:15px; font-weight:800; cursor:pointer; box-shadow:0 2px 10px rgba(0,191,165,0.32); }
+  .drawer-actions { display:flex; gap:10px; margin-top:4px; }
+  .btn-cancel { flex:1; height:44px; border-radius:26px; background:var(--bg); color:var(--subtext); border:2px solid var(--border); font-family:'Nunito',sans-serif; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn-save { flex:2; height:44px; border-radius:26px; background:var(--teal); color:#fff; border:none; font-family:'Nunito',sans-serif; font-size:15px; font-weight:800; cursor:pointer; box-shadow:0 2px 10px rgba(0,191,165,0.32); }
   .btn-save:active { background:var(--teal-dark); }
 
   /* ALARM OVERLAY */
@@ -115,7 +122,9 @@
   @keyframes bell-shake { from{transform:rotate(-14deg) scale(1);} to{transform:rotate(14deg) scale(1.12);} }
   .alarm-label { font-size:28px; font-weight:800; color:#fff; text-align:center; }
   .alarm-time  { font-family:'Share Tech Mono',monospace; font-size:54px; color:rgba(255,255,255,0.9); }
-  .btn-stop { margin-top:16px; padding:18px 52px; border-radius:44px; background:#fff; color:var(--teal-dark); font-family:'Nunito',sans-serif; font-size:19px; font-weight:900; border:none; cursor:pointer; box-shadow:0 4px 20px rgba(0,0,0,0.18); }
+  .alarm-btns { display:flex; gap:12px; margin-top:16px; }
+  .btn-restart { background:transparent !important; color:#fff !important; border:2px solid #fff !important; box-shadow:none !important; }
+  .btn-stop { padding:16px 30px; border-radius:44px; background:#fff; color:var(--teal-dark); font-family:'Nunito',sans-serif; font-size:19px; font-weight:900; border:none; cursor:pointer; box-shadow:0 4px 20px rgba(0,0,0,0.18); }
 
   /* SOUND PAGE */
   .sound-page { display:none; position:fixed; inset:0; z-index:250; background:var(--bg); flex-direction:column; }
@@ -167,11 +176,18 @@
   <div class="drawer">
     <div class="drawer-handle"></div>
     <div class="drawer-title" id="drawer-title">新增計時器</div>
-    <div class="mode-tabs"><button id="tab-dur" onclick="setDrawerMode('dur')">倒數時間</button><button id="tab-at" onclick="setDrawerMode('at')">日期／星期</button></div>
-    <div id="at-box">
-      <div class="input-group" id="date-wrap" style="margin-bottom:10px"><label>指定日期</label><input type="date" id="pick-date"></div>
-      <div class="wk-label">每週重複（可複選）</div>
-      <div id="wk-row"></div>
+    <div class="mode-tabs">
+      <button id="mode-dur" class="on" onclick="setMode('dur')">倒數時間</button>
+      <button id="mode-target" onclick="setMode('target')">指定日期／星期</button>
+    </div>
+    <div id="target-box">
+      <div class="date-row" id="date-row">
+        <label>民國年<select id="pick-y"></select></label>
+        <label>月<select id="pick-mo"></select></label>
+        <label>日<select id="pick-d"></select></label>
+      </div>
+      <div class="week-row" id="week-row"></div>
+      <div class="sched-note">選星期＝每週重複；選日期＝只響一次</div>
     </div>
     <div class="time-picker">
       <div class="picker-col"><label>時</label><div class="picker-scroll"><select id="pick-h"></select></div></div>
@@ -180,19 +196,12 @@
       <div class="picker-sep">:</div>
       <div class="picker-col"><label>秒</label><div class="picker-scroll"><select id="pick-s"></select></div></div>
     </div>
-    <div class="input-group">
-      <label>計時器標籤</label>
-      <input type="text" id="timer-label" placeholder="輸入計時器名稱" maxlength="30">
-    </div>
-    <div class="section-label">時間到播放的鈴聲</div>
-    <div class="sys-note">💡 <strong>系統通知音效：</strong>在 Android Chrome 上，網頁無法直接讀取系統鈴聲檔案。請使用下方「從手機選擇音樂」，找到手機的 Ringtones / Notifications 資料夾選取系統音效；或選擇內建音效。</div>
+    <input type="hidden" id="timer-label">
     <div class="sound-list" id="sound-list"></div>
-    <div class="upload-area" onclick="document.getElementById('file-input').click()">📂 從手機選擇音樂或系統鈴聲</div>
     <input type="file" id="file-input" accept="audio/*" onchange="handleFile(event)">
-    <div id="uploaded-name"></div>
     <div class="drawer-actions">
       <button class="btn-cancel" onclick="closeDrawer()">取消</button>
-      <button class="btn-save" onclick="saveTimer()">儲存</button>
+      <button class="btn-save" onclick="startNew()">開始</button>
     </div>
   </div>
 </div>
@@ -217,7 +226,7 @@
   <div class="alarm-bell">🔔</div>
   <div class="alarm-label" id="alarm-label">計時完成</div>
   <div class="alarm-time"  id="alarm-time">00:00:00</div>
-  <button class="btn-stop" onclick="stopAlarm()">停止</button>
+  <div class="alarm-btns"><button class="btn-stop" onclick="stopAlarm()">停止</button><button class="btn-stop btn-restart" onclick="restartAlarm()">重新啟動</button></div>
 </div>
 
 <audio id="alarm-audio" loop></audio>
@@ -276,6 +285,65 @@ const SOUNDS = [
 /* ── STATE ── */
 let timers = JSON.parse(localStorage.getItem('timers_v2') || '[]');
 let editingId = null;
+/* ── 指定日期／星期（以台北時間計算） ── */
+const WD='日一二三四五六';
+let formMode='dur', formDays=0, formDateChosen=true;
+const todSecs=()=>(+document.getElementById('pick-h').value)*3600+(+document.getElementById('pick-m').value)*60+(+document.getElementById('pick-s').value);
+function nextWeekly(mask,tod,after){            // after：秒
+  const day=Math.floor((after+28800)/86400);
+  for (let i=0;i<=7;i++) {
+    const at=(day+i)*86400+tod-28800;
+    if (at>after && (mask>>((day+i+4)%7)&1)) return at;
+  }
+}
+const dateEnd=(y,mo,d,tod)=>Math.round(Date.UTC(y,mo-1,d)/1000)+tod-28800;
+function targetEnd(g,after){                    // 回傳結束時刻（秒）；日期已過則回傳 null
+  if (g.days) return nextWeekly(g.days,g.tod,after);
+  const e=dateEnd(g.y,g.mo,g.d,g.tod); return e>after?e:null;
+}
+function targetText(g){
+  const hms=pad(Math.floor(g.tod/3600))+':'+pad(Math.floor(g.tod/60)%60)+':'+pad(g.tod%60);
+  if (g.days) return (g.days===127?'每天':'每週'+[...WD].filter((d,i)=>g.days>>i&1).join('、'))+' '+hms;
+  return (g.y-1911)+'年'+g.mo+'月'+g.d+'日 '+hms;
+}
+function setMode(m) {
+  formMode=m;
+  document.getElementById('mode-dur').classList.toggle('on',m==='dur');
+  document.getElementById('mode-target').classList.toggle('on',m==='target');
+  document.getElementById('target-box').classList.toggle('show',m==='target');
+  if (m==='target' && todSecs()===1) { pick('pick-h',8); pick('pick-m',0); pick('pick-s',0); }
+  paintForm();
+}
+const pick=(id,v)=>document.getElementById(id).value=v;
+function paintForm() {
+  document.querySelectorAll('#week-row button').forEach((b,i)=>b.classList.toggle('on',!!(formDays>>i&1)));
+  document.getElementById('date-row').classList.toggle('dim',formDays>0);
+  document.getElementById('week-row').classList.toggle('dim',formDays===0&&formDateChosen&&false);
+}
+function fillDays() {
+  const y=+pick_('pick-y')+1911, mo=+pick_('pick-mo'), n=new Date(y,mo,0).getDate(), D=document.getElementById('pick-d'), cur=+D.value||1;
+  D.innerHTML=''; for (let i=1;i<=n;i++) D.innerHTML+=`<option value="${i}">${pad(i)}</option>`;
+  D.value=Math.min(cur,n);
+}
+const pick_=id=>document.getElementById(id).value;
+function setToday() {
+  const p=new Date(Date.now()+8*3600e3);
+  pick('pick-y',p.getUTCFullYear()-1911); pick('pick-mo',p.getUTCMonth()+1); fillDays(); pick('pick-d',p.getUTCDate());
+}
+(function initTarget(){
+  const Y=document.getElementById('pick-y'), M=document.getElementById('pick-mo'), W=document.getElementById('week-row');
+  const y0=new Date().getFullYear()-1911;
+  for (let i=y0;i<=y0+10;i++) Y.innerHTML+=`<option value="${i}">${i}</option>`;
+  for (let i=1;i<=12;i++) M.innerHTML+=`<option value="${i}">${pad(i)}</option>`;
+  [...WD].forEach((d,i)=>{
+    const b=document.createElement('button'); b.type='button'; b.innerHTML='星期<b>'+d+'</b>';
+    b.onclick=()=>{ formDays^=1<<i; paintForm(); };
+    W.appendChild(b);
+  });
+  // 動日期就取消星期，兩者二選一
+  [Y,M,document.getElementById('pick-d')].forEach(el=>el.addEventListener('change',()=>{ formDays=0; if(el!==document.getElementById('pick-d')) fillDays(); paintForm(); }));
+  setToday();
+})();
 let selSound = SOUNDS[0].id;
 let uploadedAudio = null;
 let alarmStopAt = 0;          // 鈴聲自動停止的時間點
@@ -305,66 +373,6 @@ let spRingDuration = 60;
   renderAll();
 })();
 
-/* ── 日期／星期指定倒數 ── */
-const WD='日一二三四五六';
-let dMode='dur', dayMask=0, armHook=()=>{};
-function initWeekRow() {
-  const row=document.getElementById('wk-row');
-  [...WD].forEach((d,i)=>{
-    const b=document.createElement('button'); b.type='button'; b.innerHTML='星期<b>'+d+'</b>';
-    b.onclick=()=>{ dayMask^=1<<i; document.getElementById('pick-date').value=''; paintDays(); };
-    row.appendChild(b);
-  });
-  document.getElementById('pick-date').addEventListener('input',()=>{ dayMask=0; paintDays(); });
-}
-function paintDays() {
-  document.querySelectorAll('#wk-row button').forEach((b,i)=>b.classList.toggle('on',!!(dayMask>>i&1)));
-  const hasDate=!!document.getElementById('pick-date').value;
-  document.getElementById('date-wrap').classList.toggle('dim',dayMask>0);
-  document.getElementById('wk-row').classList.toggle('dim',dayMask===0&&hasDate);
-}
-function setDrawerMode(m) {
-  dMode=m;
-  document.getElementById('tab-dur').classList.toggle('on',m==='dur');
-  document.getElementById('tab-at').classList.toggle('on',m==='at');
-  document.getElementById('at-box').classList.toggle('show',m==='at');
-  paintDays();
-}
-// 下一次結束的時間（毫秒）；日期已過則回傳 null
-function nextEnd(t, after) {
-  if (t.kind==='date') return t.at>after?t.at:null;
-  if (t.kind==='week') {
-    for (let i=0;i<=7;i++) {
-      const d=new Date(after); d.setDate(d.getDate()+i);
-      d.setHours(Math.floor(t.tod/3600),Math.floor(t.tod/60)%60,t.tod%60,0);
-      if (d.getTime()>after && (t.days>>d.getDay()&1)) return d.getTime();
-    }
-  }
-  return null;
-}
-function subText(t) {
-  if (t.kind==='week') return (t.days===127?'每天':'每週'+[...WD].filter((d,i)=>t.days>>i&1).join('、'));
-  if (t.kind==='date') { const d=new Date(t.at); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
-  return '';
-}
-function startRun(t) {                 // 啟動指定時間的倒數
-  const e=nextEnd(t,Date.now()+500); if (!e) return false;
-  t.total=t.remaining=Math.max(1,Math.ceil((e-Date.now())/1000));
-  t.endAt=e; t.running=true; t._announced={};
-  return true;
-}
-function paintTime(t) {
-  const el=document.getElementById('time-'+t.id); if (!el) return;
-  let txt, small=false;
-  if (t.running && t.remaining>=86400) { txt=Math.floor(t.remaining/86400)+'天 '+fmt(t.remaining%86400); small=true; }
-  else if (!t.running && t.kind==='date') { const d=new Date(t.at); txt=(d.getMonth()+1)+'/'+d.getDate()+' '+fmt(t.tod); small=true; }
-  else if (!t.running && t.kind==='week') txt=fmt(t.tod);
-  else txt=fmt(t.remaining);
-  el.textContent=txt; el.classList.toggle('small',small);
-}
-const alarmText=t=>t.kind&&t.kind!=='dur'?new Date().toLocaleTimeString('zh-TW',{hour12:false}):fmt(t.total);
-initWeekRow();
-
 /* ── DRAWER SOUND LIST ── */
 function buildSoundList() {
   const list = document.getElementById('sound-list');
@@ -377,14 +385,19 @@ function buildSoundList() {
     el.addEventListener('click', ()=>setSound(snd.id));
     list.appendChild(el);
   });
-  if (uploadedAudio) {
-    const el = document.createElement('div');
-    el.className = 'sound-item' + (selSound==='custom'?' selected':'');
-    el.dataset.id = 'custom';
-    el.innerHTML = `<span class="sound-icon">🎧</span><span class="sound-name">${uploadedAudio.name}</span><button class="preview-btn" onclick="prvCustom(event)">▶</button>`;
-    el.addEventListener('click', ()=>setSound('custom'));
-    list.appendChild(el);
-  }
+  // 第 6 格：選擇系統鈴聲／自訂音樂
+  const up = document.createElement('div');
+  up.className = 'sound-item upload' + (selSound==='custom'?' selected':'');
+  up.dataset.id = 'custom';
+  up.innerHTML = uploadedAudio
+    ? `<span class="sound-icon">🎧</span><span class="sound-name"></span><button class="preview-btn" onclick="prvCustom(event)">▶</button>`
+    : `<span class="sound-icon">📂</span><span class="sound-name">選擇系統鈴聲</span>`;
+  if (uploadedAudio) up.querySelector('.sound-name').textContent = uploadedAudio.name;
+  up.addEventListener('click', ()=>{
+    if (uploadedAudio && selSound!=='custom') setSound('custom');
+    else document.getElementById('file-input').click();
+  });
+  list.appendChild(up);
 }
 function setSound(id) {
   selSound = id;
@@ -407,8 +420,6 @@ function playPreview(url) {
 function handleFile(ev) {
   const f=ev.target.files[0]; if(!f) return;
   uploadedAudio=storeAudio(f);
-  const nm=document.getElementById('uploaded-name');
-  nm.textContent='✅ 已選擇：'+uploadedAudio.name; nm.style.display='block';
   buildSoundList(); setSound('custom');
 }
 
@@ -418,23 +429,24 @@ function openDrawer(id) {
   document.getElementById('drawer-title').textContent = id?'編輯計時器':'新增計時器';
   if (id) {
     const t=timers.find(x=>x.id===id);
-    const tt=t.kind&&t.kind!=='dur'?t.tod:t.total;
-    document.getElementById('pick-h').value = Math.floor(tt/3600);
-    document.getElementById('pick-m').value = Math.floor((tt%3600)/60);
-    document.getElementById('pick-s').value = tt%60;
-    dayMask=t.kind==='week'?t.days:0;
-    const dt=t.kind==='date'?new Date(t.at):null;
-    document.getElementById('pick-date').value=dt?dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate()):'';
-    setDrawerMode(t.kind&&t.kind!=='dur'?'at':'dur');
-    document.getElementById('timer-label').value = t.label;
+    document.getElementById('pick-h').value = Math.floor(t.total/3600);
+    document.getElementById('pick-m').value = Math.floor((t.total%3600)/60);
+    document.getElementById('pick-s').value = t.total%60;
+    document.getElementById('timer-label').value = (['計時器','計時器標籤'].includes(t.label)||(t.target&&t.label===targetText(t.target)))?'':t.label;
     selSound = t.sound||SOUNDS[0].id;
     if (t.sound==='custom'&&t.customAudio) uploadedAudio=t.customAudio;
+    if (t.target) {
+      const g=t.target; formDays=g.days; setMode('target');
+      pick('pick-h',Math.floor(g.tod/3600)); pick('pick-m',Math.floor(g.tod/60)%60); pick('pick-s',g.tod%60);
+      if (!g.days) { pick('pick-y',g.y-1911); pick('pick-mo',g.mo); fillDays(); pick('pick-d',g.d); }
+      paintForm();
+    } else { formDays=0; setMode('dur'); }
   } else {
+    formDays=0; setToday(); setMode('dur');
     document.getElementById('pick-h').value=0;
     document.getElementById('pick-m').value=0;
     document.getElementById('pick-s').value=1;
     document.getElementById('timer-label').value='';
-    dayMask=0; document.getElementById('pick-date').value=''; setDrawerMode('dur');
   }
   buildSoundList();
   document.getElementById('drawer-overlay').classList.add('open');
@@ -443,35 +455,42 @@ function closeDrawer() { document.getElementById('drawer-overlay').classList.rem
 function overlayClick(e) { if(e.target===document.getElementById('drawer-overlay')) closeDrawer(); }
 
 function saveTimer() {
-  const h=+document.getElementById('pick-h').value;
-  const m=+document.getElementById('pick-m').value;
-  const s=+document.getElementById('pick-s').value;
-  let total=h*3600+m*60+s;
-  let extra={kind:'dur',at:null,days:0,tod:0};
-  if (dMode==='dur') {
-    if (total<1) { alert('請至少設定 1 秒'); return; }
-  } else {
-    const tod=total, dv=document.getElementById('pick-date').value;
-    if (dayMask) extra={kind:'week',at:null,days:dayMask,tod};
-    else if (dv) {
-      const [Y,Mo,D]=dv.split('-').map(Number);
-      extra={kind:'date',at:new Date(Y,Mo-1,D,h,m,s).getTime(),days:0,tod};
-      if (extra.at<=Date.now()+1000) { alert('指定的日期時間已過'); return; }
-    } else { alert('請選擇日期，或至少選一個星期'); return; }
-    total=Math.max(1,Math.ceil((nextEnd(extra,Date.now())-Date.now())/1000));
-  }
-  const label=document.getElementById('timer-label').value.trim()||'計時器標籤';
+  let total=todSecs(), target=null;
+  if (formMode==='target') {
+    target={days:formDays,tod:total};
+    if (!formDays) { target.y=+pick_('pick-y')+1911; target.mo=+pick_('pick-mo'); target.d=+pick_('pick-d'); }
+    const end=targetEnd(target,Date.now()/1000+1);
+    if (!end) { alert('這個日期與時間已經過了，請重新選擇'); return false; }
+    total=Math.max(1,Math.round(end-Date.now()/1000));
+  } else if (total<1) { alert('請至少設定 1 秒'); return false; }
+  const label=document.getElementById('timer-label').value.trim()||(target?targetText(target):'計時器');
   if (editingId) {
     const t=timers.find(x=>x.id===editingId);
-    Object.assign(t,extra,{total,remaining:total,label,running:false,sound:selSound,customAudio:selSound==='custom'?uploadedAudio:null});
+    Object.assign(t,{total,remaining:total,label,running:false,done:false,target,sound:selSound,customAudio:selSound==='custom'?uploadedAudio:null});
   } else {
-    timers.push(Object.assign({id:Date.now(),label,total,remaining:total,running:false,sound:selSound,ringDuration:60,customAudio:selSound==='custom'?uploadedAudio:null},extra));
+    timers.push({id:Date.now(),label,total,remaining:total,running:false,target,sound:selSound,ringDuration:60,customAudio:selSound==='custom'?uploadedAudio:null});
   }
+  lastSavedId=editingId||timers[timers.length-1].id;
   save(); renderAll(); syncKeepAlive(); closeDrawer();
+  return true;
+}
+let lastSavedId=null;
+// 按「開始」：儲存設定並立刻開始倒數
+function startNew() {
+  if (!saveTimer()) return;
+  const t=timers.find(x=>x.id===lastSavedId);
+  if (t && !t.running) toggleTimer(t.id);
 }
 
 /* ── RENDER ── */
+// 依時間長短由短到長排列（已響過的排最後）
+function sortTimers() {
+  const before=timers.map(t=>t.id).join();
+  timers.sort((a,b)=>(a.done?1e12:a.remaining)-(b.done?1e12:b.remaining));
+  return before!==timers.map(t=>t.id).join();
+}
 function renderAll() {
+  sortTimers();
   const list=document.getElementById('timer-list');
   const fabFixed=document.getElementById('fab-fixed');
   list.innerHTML='';
@@ -487,26 +506,26 @@ function renderAll() {
     card.id='card-'+t.id;
     card.innerHTML=`
       <div class="card-header">
-        <div class="card-label">${t.label}${t.kind&&t.kind!=='dur'?' · '+subText(t):''}</div>
+        <div class="card-label">${t.label}${t.target&&t.label!==targetText(t.target)?' ・ '+targetText(t.target):''}</div>
         <div class="card-actions">
           <button class="icon-btn" onclick="openDrawer(${t.id})">✏️</button>
           <button class="icon-btn" onclick="openSoundPage(${t.id})">🎵</button>
           <button class="icon-btn del" onclick="delTimer(${t.id})">🗑️</button>
         </div>
       </div>
-      <div class="card-time" id="time-${t.id}"></div>
+      <div class="card-time" id="time-${t.id}">${fmt(t.remaining)}</div>
       <div class="progress-bar-wrap"><div class="progress-bar" id="bar-${t.id}" style="width:${pct(t)}%"></div></div>
       <div class="card-footer" id="foot-${t.id}">${footerHTML(t)}</div>`;
     list.appendChild(card);
-    paintTime(t);
   });
 }
 
 function footerHTML(t) {
-  const sched=t.kind&&t.kind!=='dur';
-  const lbl=t.running?(sched?'取消':'暫停'):(!sched&&t.remaining<t.total?'繼續':'開始');
+  if (t.target && t.done) return `<button class="btn-main reset" style="flex:1" onclick="openDrawer(${t.id})">已響過，點此重設日期</button>`;
+  if (t.target) return `<button class="btn-main ${t.running?'pause':''}" onclick="toggleTimer(${t.id})">${t.running?'取消':'開始'}</button>`;
+  const lbl=t.running?'暫停':(t.remaining<t.total?'繼續':'開始');
   const cls=t.running?'pause':'';
-  const rst=(!sched&&t.remaining<t.total&&!t.running)?`<button class="btn-main reset" onclick="resetTimer(${t.id})">重設</button>`:'';
+  const rst=(t.remaining<t.total&&!t.running)?`<button class="btn-main reset" onclick="resetTimer(${t.id})">重設</button>`:'';
   return `<button class="btn-main ${cls}" onclick="toggleTimer(${t.id})">${lbl}</button>${rst}`;
 }
 
@@ -516,7 +535,7 @@ function refreshCard(t) {
   const footEl=document.getElementById('foot-'+t.id);
   const card=document.getElementById('card-'+t.id);
   if (!timeEl) return;
-  paintTime(t);
+  timeEl.textContent=fmt(t.remaining);
   barEl.style.width=pct(t)+'%';
   footEl.innerHTML=footerHTML(t);
   card.className='timer-card'+(t.running?' running':'');
@@ -552,14 +571,20 @@ window.addEventListener('click', ()=>{ window.speechSynthesis && window.speechSy
 /* ── TIMER LOGIC ── */
 function toggleTimer(id) {
   const t=timers.find(x=>x.id===id); if(!t) return;
+  if (t.target) {
+    if (t.running) { t.running=false; refreshIdle(t); }
+    else {
+      const end=targetEnd(t.target,Date.now()/1000+1);
+      if (!end) { alert('這個日期與時間已經過了，請按 ✏️ 重新設定'); return; }
+      t.total=Math.max(1,Math.round(end-Date.now()/1000)); t._announced={};
+      t.endAt=end*1000; t.remaining=Math.max(0,Math.ceil((t.endAt-Date.now())/1000)); t.running=true;
+    }
+    save(); refreshCard(t); syncKeepAlive(); return;
+  }
   if (t.remaining<=0) { resetTimer(id); return; }
-  const sched=t.kind&&t.kind!=='dur';
   if (t.running) {
-    if (sched) { t.running=false; t.remaining=t.total; t._announced={}; }   // 指定時間：取消
-    else t.remaining=Math.max(1,Math.ceil((t.endAt-Date.now())/1000)), t.running=false;
-  } else if (sched) {
-    if (!startRun(t)) { alert('指定的日期時間已過，請編輯後再開始'); return; }
-    armHook(t);
+    t.remaining=Math.max(1,Math.ceil((t.endAt-Date.now())/1000));
+    t.running=false;
   } else {
     if (!t._announced) t._announced={};
     t.endAt=Date.now()+t.remaining*1000;
@@ -568,9 +593,26 @@ function toggleTimer(id) {
   save(); refreshCard(t); syncKeepAlive();
 }
 
+// 沒在倒數的指定時間計時器：顯示距離下一次的時間
+function refreshIdle(t) {
+  if (!t.target || t.running || t.done) return;
+  const end=targetEnd(t.target,Date.now()/1000);
+  if (!end) { t.done=true; t.remaining=0; refreshCard(t); return; }
+  const r=Math.max(1,Math.round(end-Date.now()/1000));
+  if (r!==t.remaining) { t.total=t.remaining=r; refreshCard(t); }
+}
+// 響完之後：每週重複的接著倒數下一次，其餘恢復或標示已響過
+function afterRing(t) {
+  if (t.target && t.target.days) {
+    const end=targetEnd(t.target,Date.now()/1000+1);
+    t.total=Math.max(1,Math.round(end-Date.now()/1000)); t.endAt=end*1000; t.remaining=t.total; t.running=true; t._announced={};
+  } else if (t.target) { t.done=true; t.remaining=0; }
+  else t.remaining=t.total;
+}
 // 依「結束時刻」計算剩餘時間，即使瀏覽器在背景延遲執行也不會走慢
 function tick() {
   const now=Date.now();
+  timers.forEach(refreshIdle);
   timers.forEach(t => {
     if (!t.running) return;
     const prev=t.remaining;
@@ -596,6 +638,7 @@ function tick() {
       refreshCard(t); save(); triggerAlarm(t);
     } else refreshCard(t);
   });
+  if (sortTimers()) renderAll();
   if (ringing.size && now>=alarmStopAt) stopAlarm();
   syncCountdown();
 }
@@ -778,7 +821,7 @@ function spHandleFile(ev) {
 function triggerAlarm(t) {
   ringing.add(t.id);
   document.getElementById('alarm-label').textContent=t.label;
-  document.getElementById('alarm-time').textContent=alarmText(t);
+  document.getElementById('alarm-time').textContent=fmt(t.total);
   document.getElementById('alarm-overlay').classList.add('open');
   if (navigator.vibrate) navigator.vibrate([600,300,600,300,600,300,600]);
   const card=document.getElementById('card-'+t.id);
@@ -793,6 +836,15 @@ function triggerAlarm(t) {
     if (custom) { a.src=builtIn(); a.play().catch(()=>{}); }
   });
 }
+// 時間到時按「重新啟動」：停止鈴聲並以原設定時間再倒數一次
+function restartAlarm() {
+  const ids=[...ringing];
+  stopAlarm();
+  ids.forEach(id=>{
+    const t=timers.find(x=>x.id===id);
+    if (t && !t.target && !t.running && t.total>0) { t.remaining=t.total; toggleTimer(id); }
+  });
+}
 function stopAlarm() {
   document.getElementById('alarm-overlay').classList.remove('open');
   const a=document.getElementById('alarm-audio');
@@ -800,7 +852,7 @@ function stopAlarm() {
   if (navigator.vibrate) navigator.vibrate(0);
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   // 響完的計時器恢復原設定時間，按鈕顯示「開始」
-  timers.forEach(t=>{ if (ringing.has(t.id)&&!t.running) { if (t.kind==='week') { if (startRun(t)) armHook(t); } else t.remaining=t.total; } });
+  timers.forEach(t=>{ if (ringing.has(t.id)&&!t.running) afterRing(t); });
   ringing.clear();
   save(); renderAll(); syncKeepAlive();
 }
@@ -926,12 +978,11 @@ timers.forEach(t=>{
 /* ── UTILS ── */
 function fmt(sec) { return `${pad(Math.floor(sec/3600))}:${pad(Math.floor((sec%3600)/60))}:${pad(sec%60)}`; }
 function pad(n) { return String(n).padStart(2,'0'); }
-function pct(t) { return t.total?((t.total-t.remaining)/t.total)*100:0; }
+function pct(t) { return t.target&&!t.running?0:t.total?((t.total-t.remaining)/t.total)*100:0; }
 function save() {
   localStorage.setItem('timers_v2',JSON.stringify(timers.map(t=>({
-    id:t.id,label:t.label,total:t.total,remaining:t.remaining,running:t.running,
+    id:t.id,label:t.label,total:t.total,remaining:t.remaining,running:t.running,target:t.target||null,done:!!t.done,
     sound:t.sound,ringDuration:t.ringDuration||60,endAt:t.endAt,
-    kind:t.kind||'dur',at:t.at||null,days:t.days||0,tod:t.tod||0,
     customAudio:t.customAudio?{id:t.customAudio.id,name:t.customAudio.name}:null,
   }))));
 }
@@ -971,12 +1022,15 @@ if (!window.Capacitor && 'serviceWorker' in navigator && location.protocol.start
         URL.revokeObjectURL(url); voice=true;
       }
     }
-    await PA.schedule({id:String(t.id),end:String(t.endAt),label:t.label,sound,file,seconds:t.ringDuration||60,voice,days:t.kind==='week'?t.days:0});
+    await PA.schedule({id:String(t.id),end:String(t.endAt),label:t.label,sound,file,seconds:t.ringDuration||60,voice,days:t.target?t.target.days:0,dur:t.target?0:t.total});
     say('✅ 系統鬧鐘已設定：'+new Date(t.endAt).toLocaleTimeString('zh-TW',{hour12:false}));
   });
   const disarm = id => run(()=>PA.cancel({id:String(id)}));
   const find = id => timers.find(x=>x.id===id);
-  armHook = arm;
+  const applyRestart = (t,end) => {
+    t.endAt=end; t.remaining=Math.max(1,Math.ceil((end-Date.now())/1000)); t.running=true; t._announced={};
+    save(); renderAll(); syncKeepAlive();
+  };
   const rearm = () => timers.filter(t=>t.running).forEach(arm);
 
   // 聲音全部由原生服務播放
@@ -992,7 +1046,7 @@ if (!window.Capacitor && 'serviceWorker' in navigator && location.protocol.start
   };
   resetTimer = id => { disarm(id); oReset(id); };
   delTimer = id => { oDel(id); if (!find(id)) disarm(id); };
-  saveTimer = () => { const id=editingId; oSave(); if (id && find(id) && !find(id).running) disarm(id); };
+  saveTimer = () => { const id=editingId; const ok=oSave(); if (ok && id && find(id) && !find(id).running) disarm(id); return ok; };
   saveSoundPage = () => { const id=soundPageTimerId; oSound(); if (find(id)) arm(find(id)); };
   setCdVoice = async f => { await oVoice(f); rearm(); };
   clearCdVoice = () => { oClear(); rearm(); };
@@ -1003,20 +1057,26 @@ if (!window.Capacitor && 'serviceWorker' in navigator && location.protocol.start
       if (st.ringing.includes(key)) {          // 原生服務正在響：只顯示停止畫面
         nativeRing=true; ringing.add(t.id); alarmStopAt=Infinity;
         document.getElementById('alarm-label').textContent=t.label;
-        document.getElementById('alarm-time').textContent=alarmText(t);
+        document.getElementById('alarm-time').textContent=fmt(t.total);
         document.getElementById('alarm-overlay').classList.add('open');
       } else if (st.fired.includes(key)) {     // 已在鎖定畫面停止過
-        if (t.kind==='week') { if (startRun(t)) arm(t); } else t.remaining=t.total;
-        save(); renderAll();
+        afterRing(t); save(); renderAll(); if (t.running) arm(t);
+        if (!t.target && st.restarts && st.restarts[key]) applyRestart(t,st.restarts[key]);   // 在鎖定畫面按了「重新啟動」
       } else oTrigger(t);                      // 原生沒有響：網頁備援
     }).catch(()=>oTrigger(t));
   };
   stopAlarm = fromNative => {
     if (fromNative!==true) run(()=>PA.stop());
-    nativeRing=false; oStop();
+    nativeRing=false; oStop(); rearm();
   };
   setInterval(()=>{
-    if (nativeRing) PA.status().then(st=>{ if (nativeRing && !st.ringing.length) stopAlarm(true); }).catch(()=>{});
+    if (nativeRing) PA.status().then(st=>{
+      if (nativeRing && !st.ringing.length) {
+        const before=timers.filter(t=>ringing.has(t.id)).map(t=>[t,t.id+':'+t.endAt]);
+        stopAlarm(true);
+        before.forEach(([t,key])=>{ if (!t.target && st.restarts && st.restarts[key]) applyRestart(t,st.restarts[key]); });
+      }
+    }).catch(()=>{});
   },500);
   rearm();
 })();
