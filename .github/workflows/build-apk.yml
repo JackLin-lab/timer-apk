@@ -335,7 +335,6 @@ jobs:
 
                   if (lead > 100) {
                       player = voice ? fromFile("cd_voice") : null;
-                      if (player == null && lead <= 3000) player = fromRaw("last3");
                       if (player != null) {
                           player.seekTo((int) Math.max(0, (voice ? 10000 : 3000) - lead));
                           player.start();
@@ -587,7 +586,11 @@ jobs:
           beeps = [0.0] * (RATE * 3)
           for k in range(3):
               add(beeps, k, 2200, .3, 'square')
-          save('last3', beeps)
+          # （已取消最後 3 秒倒數提示音）
+          if os.path.exists('www/amaryllis.mp3'):
+              import shutil
+              shutil.copy('www/amaryllis.mp3', f'{OUT}/ring_amaryllis.mp3')
+              print('copied amaryllis')
 
           for name, (kind, every, notes) in PATTERNS.items():
               reps = math.ceil(8 / every)
