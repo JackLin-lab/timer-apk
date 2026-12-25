@@ -100,7 +100,7 @@
   .sound-item { display:flex; align-items:center; gap:6px; padding:7px 8px; border-radius:12px; min-width:0; border:2px solid var(--border); background:var(--bg); cursor:pointer; transition:border-color 0.18s,background 0.18s; }
   .sound-item.selected { border-color:var(--teal); background:var(--teal-light); }
   .sound-icon { font-size:20px; }
-  .sound-item.upload { border-style:dashed; border-color:var(--teal); background:var(--teal-light); color:var(--teal-dark); }
+  .sound-item.upload { grid-column:1/-1; border-style:dashed; border-color:var(--teal); background:var(--teal-light); color:var(--teal-dark); }
   .sound-item.upload.selected { border-style:solid; }
   .sound-name { font-size:13px; font-weight:700; color:var(--text); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .preview-btn { width:28px; height:28px; border-radius:50%; background:var(--teal); border:none; color:#fff; font-size:11px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
@@ -265,6 +265,9 @@ function beep(pat) {
 
 /* ── BUILT-IN SOUNDS ── */
 const SOUNDS = [
+  { id:'amaryllis', icon:'🎹', name:'阿瑪麗莉斯',
+    preview:()=>playPreview('amaryllis.mp3'),
+    loop:()=>null },
   { id:'bell',   icon:'🔔', name:'清脆鈴聲',
     preview:()=>beep([{f:880,d:.25,v:.9},{f:1100,d:.25,t2:.3,v:.9},{f:1320,d:.4,t2:.6,v:.9}]),
     loop:()=>setInterval(()=>beep([{f:880,d:.18,v:.9},{f:1100,d:.18,t2:.22,v:.9},{f:1320,d:.3,t2:.45,v:.9}]),1100) },
@@ -284,6 +287,7 @@ const SOUNDS = [
 
 /* ── STATE ── */
 let timers = JSON.parse(localStorage.getItem('timers_v2') || '[]');
+try{ if(!localStorage.getItem('amary_default')){ timers.forEach(t=>{ if(!t.sound||t.sound==='bell') t.sound='amaryllis'; }); localStorage.setItem('amary_default','1'); localStorage.setItem('timers_v2',JSON.stringify(timers)); } }catch(e){}
 let editingId = null;
 /* ── 指定日期／星期（以台北時間計算） ── */
 const WD='日一二三四五六';
@@ -630,7 +634,7 @@ function tick() {
     }
     if (r>0 && r<=10 && !t._announced['cd_'+r]) {
       t._announced['cd_'+r]=true;
-      if (!cdVoice) speak(String(r), 0.9, 1.1);
+      // 已取消最後 3 秒（10 秒）的倒數提示音與語音
     }
 
     if (r<=0) {
@@ -755,7 +759,7 @@ function buildSpBody() {
   const [play,clear]=cd.querySelectorAll('button');
   play.onclick=()=>{ playPreview(cdVoiceURL||beepTrackURL()); clearTimeout(previewHandle); };
   clear.onclick=clearCdVoice;
-  body.appendChild(cd);
+  // （已取消「倒數聲」設定）
 
   /* ── 內建音效 ── */
   const lbl=document.createElement('div');
@@ -830,7 +834,7 @@ function triggerAlarm(t) {
 
   const a=document.getElementById('alarm-audio');
   const custom=t.sound==='custom'&&t.customAudio&&t.customAudio.url;
-  const builtIn=()=>soundURL(SOUNDS.some(s=>s.id===t.sound)?t.sound:'bell');
+  const builtIn=()=>soundURL(SOUNDS.some(s=>s.id===t.sound)?t.sound:'amaryllis');
   a.src=custom?t.customAudio.url:builtIn(); a.loop=true;
   a.play().then(()=>setMedia('🔔 '+t.label)).catch(()=>{
     if (custom) { a.src=builtIn(); a.play().catch(()=>{}); }
@@ -886,6 +890,7 @@ const PATTERNS={
   gentle:{type:'sine',  every:1.8,  notes:[[440,.35,0],[550,.35,.4],[660,.4,.8]]},
 };
 function soundURL(id) {
+  if (id==='amaryllis') return 'amaryllis.mp3';
   if (urlCache[id]) return urlCache[id];
   const p=PATTERNS[id], reps=Math.ceil(8/p.every);
   const d=new Float32Array(Math.round(RATE*p.every*reps));
@@ -916,6 +921,7 @@ function beepTrackURL() {
   return urlCache.cd;
 }
 function syncCountdown() {
+  document.getElementById('cd-audio').pause(); return;   // 已取消倒數提示音
   const a=document.getElementById('cd-audio'), now=Date.now();
   const ends=timers.filter(t=>t.running).map(t=>t.endAt-now).filter(ms=>ms>300&&ms<=10000);
   if (ringing.size||!ends.length) { a.pause(); return; }
@@ -1007,14 +1013,14 @@ if (!window.Capacitor && 'serviceWorker' in navigator && location.protocol.start
 
   const arm = t => run(async()=>{
     if (!t.running || t.endAt<=Date.now()) return;
-    let file='', sound=t.sound||'bell';
+    let file='', sound=t.sound||'amaryllis';
     if (sound==='custom') {
       const c=t.customAudio, blob=c&&c.id&&await audioDB('readonly',s=>s.get(c.id));
       if (blob) { file='ring_'+c.id; await PA.saveSound({name:file,data:await toB64(blob)}); }
-      else sound='bell';
+      else sound='amaryllis';
     }
     let voice=false;
-    if (cdVoice) {
+    if (false) {
       const raw=await audioDB('readonly',s=>s.get(cdVoice.id));
       if (raw) {
         const url=await loudVoiceURL(raw);
