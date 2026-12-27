@@ -286,6 +286,7 @@ const SOUNDS = [
 ];
 
 /* ── STATE ── */
+const RUN_COLORS=['#FFF6C8','#DDF1FF','#FFE0E8','#E3F7D6','#EBDFFF','#FFE7CC','#D6F5EF','#F6E3D2'];
 let timers = JSON.parse(localStorage.getItem('timers_v2') || '[]');
 try{ if(!localStorage.getItem('amary_default')){ timers.forEach(t=>{ if(!t.sound||t.sound==='bell') t.sound='amaryllis'; }); localStorage.setItem('amary_default','1'); localStorage.setItem('timers_v2',JSON.stringify(timers)); } }catch(e){}
 let editingId = null;
@@ -506,7 +507,7 @@ function renderAll() {
   fabFixed.style.display='flex';
   timers.forEach(t => {
     const card=document.createElement('div');
-    card.className='timer-card'+(t.running?' running':'');
+    card.className='timer-card'+(t.running?' running':''); paintCard(card,t);
     card.id='card-'+t.id;
     card.innerHTML=`
       <div class="card-header">
@@ -542,7 +543,7 @@ function refreshCard(t) {
   timeEl.textContent=fmt(t.remaining);
   barEl.style.width=pct(t)+'%';
   footEl.innerHTML=footerHTML(t);
-  card.className='timer-card'+(t.running?' running':'');
+  card.className='timer-card'+(t.running?' running':''); paintCard(card,t);
 }
 
 /* ── VOICE ANNOUNCEMENT ── */
@@ -573,6 +574,16 @@ window.speechSynthesis && window.speechSynthesis.getVoices();
 window.addEventListener('click', ()=>{ window.speechSynthesis && window.speechSynthesis.getVoices(); }, {once:true});
 
 /* ── TIMER LOGIC ── */
+/* 計時中的卡片：每個同時在跑的計時器各用不同的淺色底 */
+function paintCard(card,t){
+  if (!t.running) { card.style.background=''; return; }
+  const used=timers.filter(o=>o!==t&&o.running&&o.color!=null).map(o=>o.color);
+  if (t.color==null||t.color>=RUN_COLORS.length||used.includes(t.color)) {
+    let c=0; while (c<RUN_COLORS.length&&used.includes(c)) c++;
+    t.color=c<RUN_COLORS.length?c:used.length%RUN_COLORS.length;
+  }
+  card.style.background=RUN_COLORS[t.color];
+}
 function toggleTimer(id) {
   const t=timers.find(x=>x.id===id); if(!t) return;
   if (t.target) {
