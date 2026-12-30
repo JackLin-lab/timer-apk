@@ -52,6 +52,8 @@ jobs:
                   super.onCreate(savedInstanceState);
                   // 固定文字比例，不隨手機「字型大小」設定放大
                   getBridge().getWebView().getSettings().setTextZoom(100);
+                  // 允許網頁播放 http 電台（港都電台）
+                  getBridge().getWebView().getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   if (Build.VERSION.SDK_INT >= 33
                           && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                       requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
@@ -358,18 +360,19 @@ jobs:
                   if (player == null) player = fromRaw("ring_bell");
                   if (player != null) {
                       player.setLooping(true);
+                      player.setVolume(0.5f, 0.5f);
                       player.start();
                   }
               }
 
-              private void playRadio() {
+              private void playRadio(String url) {
                   final MediaPlayer mp = new MediaPlayer();
                   player = mp;
                   try {
                       mp.setAudioAttributes(alarmAudio());
-                      mp.setDataSource("https://stream.pbs.gov.tw/live/KSS/playlist.m3u8");
+                      mp.setDataSource(url);
                       mp.setOnPreparedListener(m -> {
-                          if (player == m) m.start();
+                          if (player == m) { m.setVolume(0.5f, 0.5f); m.start(); }
                       });
                       mp.setOnErrorListener((m, what, extra) -> {
                           if (player == m) fallbackRing();
@@ -410,19 +413,26 @@ jobs:
 
               private void playRing(String sound, String file) {
                   releasePlayer();
-                  if ("radio".equals(sound)) {
-                      playRadio();
+                  if ("radio".equals(sound) || "radio2".equals(sound)) {
+                      playRadio("radio2".equals(sound)
+                              ? "https://stream.rcs.revma.com/q2m07dc59duvv.mp3"
+                              : "https://stream.pbs.gov.tw/live/KSS/playlist.m3u8");
                   } else {
                       player = "custom".equals(sound) ? fromFile(file) : fromRaw("ring_" + sound);
                       if (player == null) player = fromRaw("ring_amaryllis");
                       if (player == null) player = fromRaw("ring_bell");
                       if (player != null) {
                           player.setLooping(true);
+                          player.setVolume(0.5f, 0.5f);
                           player.start();
                       }
                   }
-                  Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-                  if (v != null) v.vibrate(new long[] { 0, 600, 400 }, 0);
+                  boolean quiet = "radio".equals(sound) || "radio2".equals(sound)
+                          || "amaryllis".equals(sound) || "custom".equals(sound);
+                  if (!quiet) {
+                      Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                      if (v != null) v.vibrate(new long[] { 0, 600, 400 }, 0);
+                  }
               }
 
               private void showNotification(String label, boolean canRestart) {
@@ -593,6 +603,10 @@ jobs:
           perms = ''.join(f'    <uses-permission android:name="android.permission.{n}" />\n' for n in names)
           service = '    <service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    '
           service += '<activity android:name=".AlarmActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:screenOrientation="portrait" android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />\n    '
+          if 'usesCleartextTraffic' not in m:
+              m = m.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
+          if 'android.permission.INTERNET' not in m:
+              perms += '    <uses-permission android:name="android.permission.INTERNET" />\n'
           m = m.replace('</application>', service + '</application>', 1).replace('</manifest>', perms + '</manifest>')
           assert '.AlarmService' in m
           open(p, 'w').write(m)
