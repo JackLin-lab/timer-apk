@@ -352,6 +352,43 @@ jobs:
                           .build();
               }
 
+              private void fallbackRing() {
+                  releasePlayer();
+                  player = fromRaw("ring_amaryllis");
+                  if (player == null) player = fromRaw("ring_bell");
+                  if (player != null) {
+                      player.setLooping(true);
+                      player.start();
+                  }
+              }
+
+              private void playRadio() {
+                  final MediaPlayer mp = new MediaPlayer();
+                  player = mp;
+                  try {
+                      mp.setAudioAttributes(alarmAudio());
+                      mp.setDataSource("https://stream.pbs.gov.tw/live/KSS/playlist.m3u8");
+                      mp.setOnPreparedListener(m -> {
+                          if (player == m) m.start();
+                      });
+                      mp.setOnErrorListener((m, what, extra) -> {
+                          if (player == m) fallbackRing();
+                          return true;
+                      });
+                      mp.prepareAsync();
+                  } catch (Exception e) {
+                      fallbackRing();
+                      return;
+                  }
+                  handler.postDelayed(() -> {
+                      try {
+                          if (player == mp && !mp.isPlaying()) fallbackRing();
+                      } catch (Exception e) {
+                          fallbackRing();
+                      }
+                  }, 10000);
+              }
+
               private MediaPlayer fromRaw(String name) {
                   int res = getResources().getIdentifier(name, "raw", getPackageName());
                   if (res == 0) return null;
@@ -373,11 +410,16 @@ jobs:
 
               private void playRing(String sound, String file) {
                   releasePlayer();
-                  player = "custom".equals(sound) ? fromFile(file) : fromRaw("ring_" + sound);
-                  if (player == null) player = fromRaw("ring_bell");
-                  if (player != null) {
-                      player.setLooping(true);
-                      player.start();
+                  if ("radio".equals(sound)) {
+                      playRadio();
+                  } else {
+                      player = "custom".equals(sound) ? fromFile(file) : fromRaw("ring_" + sound);
+                      if (player == null) player = fromRaw("ring_amaryllis");
+                      if (player == null) player = fromRaw("ring_bell");
+                      if (player != null) {
+                          player.setLooping(true);
+                          player.start();
+                      }
                   }
                   Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
                   if (v != null) v.vibrate(new long[] { 0, 600, 400 }, 0);
