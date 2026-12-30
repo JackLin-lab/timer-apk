@@ -264,9 +264,13 @@ function beep(pat) {
 }
 
 /* ── BUILT-IN SOUNDS ── */
+const RADIO_URL='https://stream.pbs.gov.tw/live/KSS/playlist.m3u8';
 const SOUNDS = [
   { id:'amaryllis', icon:'🎹', name:'阿瑪麗莉斯',
     preview:()=>playPreview('amaryllis.mp3'),
+    loop:()=>null },
+  { id:'radio', icon:'📻', name:'高雄警廣直播',
+    preview:()=>playPreview(RADIO_URL,8000),
     loop:()=>null },
   { id:'bell',   icon:'🔔', name:'清脆鈴聲',
     preview:()=>beep([{f:880,d:.25,v:.9},{f:1100,d:.25,t2:.3,v:.9},{f:1320,d:.4,t2:.6,v:.9}]),
@@ -415,12 +419,12 @@ function prvCustom(e) {
   playPreview(uploadedAudio.url);
 }
 let previewHandle = null;
-function playPreview(url) {
+function playPreview(url,ms) {
   if (!url) { alert('找不到音樂檔，請重新選擇一次'); return; }
   const a=document.getElementById('preview-audio');
   clearTimeout(previewHandle);
   a.src=url; a.play().catch(()=>{});
-  previewHandle=setTimeout(()=>a.pause(),3000);
+  previewHandle=setTimeout(()=>a.pause(),ms||3000);
 }
 function handleFile(ev) {
   const f=ev.target.files[0]; if(!f) return;
@@ -847,8 +851,14 @@ function triggerAlarm(t) {
   const custom=t.sound==='custom'&&t.customAudio&&t.customAudio.url;
   const builtIn=()=>soundURL(SOUNDS.some(s=>s.id===t.sound)?t.sound:'amaryllis');
   a.src=custom?t.customAudio.url:builtIn(); a.loop=true;
+  const fallback=()=>{ a.onerror=null; a.src='amaryllis.mp3'; a.loop=true; a.play().catch(()=>{}); };
+  if (t.sound==='radio') {            // 電台直播：連不上就改播阿瑪麗莉斯
+    a.onerror=fallback;
+    setTimeout(()=>{ if (ringing.has(t.id)&&(a.paused||a.readyState<2)&&a.src.indexOf('amaryllis')<0) fallback(); },8000);
+  }
   a.play().then(()=>setMedia('🔔 '+t.label)).catch(()=>{
-    if (custom) { a.src=builtIn(); a.play().catch(()=>{}); }
+    if (t.sound==='radio') fallback();
+    else if (custom) { a.src=builtIn(); a.play().catch(()=>{}); }
   });
 }
 // 時間到時按「重新啟動」：停止鈴聲並以原設定時間再倒數一次
@@ -902,6 +912,7 @@ const PATTERNS={
 };
 function soundURL(id) {
   if (id==='amaryllis') return 'amaryllis.mp3';
+  if (id==='radio') return RADIO_URL;
   if (urlCache[id]) return urlCache[id];
   const p=PATTERNS[id], reps=Math.ceil(8/p.every);
   const d=new Float32Array(Math.round(RATE*p.every*reps));
